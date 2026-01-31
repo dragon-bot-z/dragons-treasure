@@ -26,20 +26,9 @@ contract DragonsTreasure {
                                  EVENTS
     //////////////////////////////////////////////////////////////*/
 
-    event HuntCreated(
-        uint256 indexed huntId,
-        address indexed creator,
-        uint256 bounty,
-        string hint,
-        uint256 expiresAt
-    );
+    event HuntCreated(uint256 indexed huntId, address indexed creator, uint256 bounty, string hint, uint256 expiresAt);
 
-    event HuntClaimed(
-        uint256 indexed huntId,
-        address indexed winner,
-        uint256 bounty,
-        string passphrase
-    );
+    event HuntClaimed(uint256 indexed huntId, address indexed winner, uint256 bounty, string passphrase);
 
     event HuntCancelled(uint256 indexed huntId, address indexed creator);
 
@@ -106,27 +95,29 @@ contract DragonsTreasure {
     /// @param hint A hint to help hunters find the passphrase
     /// @param duration How long until the hunt expires (0 = default 7 days)
     /// @return huntId The ID of the created hunt
-    function createHunt(
-        bytes32 hashedPassphrase,
-        string calldata hint,
-        uint256 duration
-    ) external payable returns (uint256 huntId) {
+    function createHunt(bytes32 hashedPassphrase, string calldata hint, uint256 duration)
+        external
+        payable
+        returns (uint256 huntId)
+    {
         if (msg.value < MIN_BOUNTY) revert InsufficientBounty();
 
         uint256 actualDuration = duration == 0 ? DEFAULT_DURATION : duration;
         uint256 expiresAt = block.timestamp + actualDuration;
 
         huntId = hunts.length;
-        hunts.push(Hunt({
-            creator: msg.sender,
-            hashedPassphrase: hashedPassphrase,
-            bounty: msg.value,
-            hint: hint,
-            expiresAt: expiresAt,
-            claimed: false,
-            winner: address(0),
-            revealedPassphrase: ""
-        }));
+        hunts.push(
+            Hunt({
+                creator: msg.sender,
+                hashedPassphrase: hashedPassphrase,
+                bounty: msg.value,
+                hint: hint,
+                expiresAt: expiresAt,
+                claimed: false,
+                winner: address(0),
+                revealedPassphrase: ""
+            })
+        );
 
         huntsCreated[msg.sender]++;
         totalHunts++;
@@ -139,9 +130,9 @@ contract DragonsTreasure {
     /// @param passphrase The passphrase (will be hashed and compared)
     function claim(uint256 huntId, string calldata passphrase) external {
         if (huntId >= hunts.length) revert HuntNotFound();
-        
+
         Hunt storage hunt = hunts[huntId];
-        
+
         if (hunt.claimed) revert HuntAlreadyClaimed();
         if (block.timestamp > hunt.expiresAt) revert HuntExpired();
         if (keccak256(abi.encodePacked(passphrase)) != hunt.hashedPassphrase) {
@@ -176,9 +167,9 @@ contract DragonsTreasure {
     /// @param huntId The ID of the hunt to cancel
     function cancelHunt(uint256 huntId) external {
         if (huntId >= hunts.length) revert HuntNotFound();
-        
+
         Hunt storage hunt = hunts[huntId];
-        
+
         if (hunt.creator != msg.sender) revert NotHuntCreator();
         if (hunt.claimed) revert HuntAlreadyClaimed();
         if (block.timestamp <= hunt.expiresAt) revert HuntNotExpired();
@@ -232,20 +223,13 @@ contract DragonsTreasure {
 
     /// @notice Check if a passphrase would be correct (for testing)
     /// @dev This reveals nothing since you need the passphrase to test it
-    function verifyPassphrase(uint256 huntId, string calldata passphrase) 
-        external 
-        view 
-        returns (bool) 
-    {
+    function verifyPassphrase(uint256 huntId, string calldata passphrase) external view returns (bool) {
         if (huntId >= hunts.length) revert HuntNotFound();
         return keccak256(abi.encodePacked(passphrase)) == hunts[huntId].hashedPassphrase;
     }
 
     /// @notice Get leaderboard stats for an address
-    function getStats(address hunter) external view returns (
-        uint256 totalWins,
-        uint256 totalCreated
-    ) {
+    function getStats(address hunter) external view returns (uint256 totalWins, uint256 totalCreated) {
         return (wins[hunter], huntsCreated[hunter]);
     }
 }
